@@ -1,0 +1,49 @@
+.dashboard {
+    padding: 20px 0;
+}
+
+.candidate-item {
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.candidate-item:hover {
+    background-color: #f8f9fa;
+}
+
+.badge {
+    margin-right: 5px;
+}
+
+.filters .form-control, .filters .form-select {
+    font-size: 0.9rem;
+}
+
+.table th {
+    font-weight: 500;
+    background-color: #f8f9fa;
+}
+
+.profile-header {
+    background-color: #f8f9fa;
+    padding: 2rem;
+    border-radius: 0.5rem;
+    margin-bottom: 2rem;
+}
+
+.skill-badge {
+    font-size: 0.9rem;
+    margin: 0.2rem;
+}
+
+.metric-card {
+    border: 1px solid #dee2e6;
+    border-radius: 0.5rem;
+    padding: 1rem;
+    margin-bottom: 1rem;
+}
+
+.metric-value {
+    font-size: 1.25rem;
+    font-weight: 500;
+}

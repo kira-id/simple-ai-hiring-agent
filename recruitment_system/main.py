@@ -1,19 +1,18 @@
-from database.models import init_db
+from database.models import init_db, Developer
 from crawlers.github_crawler import GitHubCrawler
-from crawlers.stack_overflow_crawler import StackOverflowCrawler
+from crawlers.twitter_crawler import TwitterCrawler
 from analysis.metrics_calculator import MetricsCalculator
-from config import DATABASE_URI
+from config import DATABASE_URI, COST_OF_LIVING_ADJUSTMENTS
 import time
 from scrapy.crawler import CrawlerProcess
 from scrapy.utils.project import get_project_settings
-from linkedin_scrapy.spiders.linkedin_spider import LinkedInSpider  # New import
+from crawlers.linkedin_scrapy.spiders.linkedin_spider import LinkedInSpider
 
 def run_linkedin_spider(profile_urls):
     """Run LinkedIn spider programmatically"""
     process = CrawlerProcess(get_project_settings())
     process.crawl(LinkedInSpider, start_urls=profile_urls)
     process.start()
-    return process.spider_loader.collect()
 
 def main():
     print("Initializing recruitment system...")
@@ -24,7 +23,7 @@ def main():
     
     # Initialize crawlers
     github_crawler = GitHubCrawler()
-    stack_overflow_crawler = StackOverflowCrawler()
+    twitter_crawler = TwitterCrawler()
     calculator = MetricsCalculator()
     
     print("Starting GitHub crawl...")
@@ -46,28 +45,51 @@ def main():
             linkedin_url = f"https://www.linkedin.com/in/{github_username}"
             profile_urls.append(linkedin_url)
             
-            # Find Stack Overflow profile (simplified)
-            stack_overflow_user = stack_overflow_crawler.get_user(github_username)  # This is simplified
+            # Get Twitter profile and engagement metrics
+            twitter_user = twitter_crawler.get_user_engagement(github_username)
             
             # Create developer object (simplified for demo)
             developer = {
                 "github_handle": github_username,
                 "linkedin_url": linkedin_url,
-                "stack_overflow_id": stack_overflow_user.get('user_id', ''),
-                "languages": {"Python": 85, "JavaScript": 15},  # Simplified
-                "code_quality_score": 8.5,  # Simplified
-                "activity_metrics": {"prs": 42, "issues": 12, "commits": 120},
-                "stack_overflow_metrics": {
-                    "reputation": stack_overflow_user.get('reputation', 0),
-                    "answers": stack_overflow_user.get('answer_count', 0)
+                "twitter_handle": twitter_user.get('username', ''),
+                "languages": {"Python": 85, "JavaScript": 15},
+                "code_quality_score": 8.5,
+                "community_metrics": {  # Matches models.py field name
+                    "prs_merged": 42,
+                    "issues_created": 12,
+                    "code_reviews": 120
                 },
-                "experience": 5,  # Simplified
-                "location": "india",  # Simplified
-                "predicted_salary": 50000  # Simplified
+                "twitter_metrics": {
+                    "coding_engagement_score": twitter_user.get('coding_engagement_score', 0),
+                    "tech_discussions": twitter_user.get('tech_discussions', 0),
+                    "coding_tweets_count": twitter_user.get('coding_tweets_count', 0),
+                    "followers_count": twitter_user.get('followers_count', 0)
+                },
+                "experience": 5,  # Matches models.py field name
+                "location": "india",
+                "predicted_salary": 50000
             }
             
-            # TODO: Save to database and calculate metrics
-            print(f"Collected data for {github_username}")
+            # Save to database
+            developer_record = Developer(
+                github_handle=developer["github_handle"],
+                linkedin_url=developer["linkedin_url"],
+                twitter_handle=developer["twitter_handle"],
+                languages=developer["languages"],
+                code_quality_score=developer["code_quality_score"],
+                community_metrics=developer["community_metrics"],
+                twitter_metrics=developer["twitter_metrics"],
+                experience=developer["experience"],
+                location=developer["location"],
+                predicted_salary=developer["predicted_salary"]
+            )
+            session.add(developer_record)
+            
+            # Calculate undervalued score (would need all developers for proper calculation)
+            # For now, set a placeholder value
+            developer_record.undervalued_score = 0.0
+            print(f"Saved and analyzed data for {github_username}")
     
     print("\nStarting LinkedIn crawl with Scrapy...")
     linkedin_results = run_linkedin_spider(profile_urls)

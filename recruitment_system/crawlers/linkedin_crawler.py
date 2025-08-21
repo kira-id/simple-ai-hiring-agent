@@ -49,8 +49,12 @@ class LinkedInCrawler:
             "headline": self._extract_text(soup, "h2.top-card-layout__headline"),
             "location": self._extract_text(soup, "span.top-card__subline-item"),
             "about": self._extract_text(soup, "section.summary div.core-section-container__content p"),
-            "experience": [],
-            "education": []
+           "experience": [],
+           "education": [],
+           "skills": [],
+           "recommendations": 0,
+           "endorsements": {},
+           "years_experience": 0
         }
         
         # Extract experience
@@ -68,6 +72,26 @@ class LinkedInCrawler:
                 "description": description
             })
         
+        # Extract skills and endorsements
+        skill_section = soup.select("section.skills-section ol.skills-list li")
+        for item in skill_section:
+            skill_name = self._extract_text(item, "span.accent-text")
+            endorsement_count = self._extract_number(item, "span.tvm__text")
+            profile["skills"].append(skill_name)
+            profile["endorsements"][skill_name] = endorsement_count
+
+        # Extract recommendations
+        recommendation_section = soup.select("section.recommendations-section li.recommendation")
+        profile["recommendations"] = len(recommendation_section)
+
+        # Calculate total years of experience
+        total_months = 0
+        for exp in profile["experience"]:
+            duration = exp.get("duration", "")
+            if duration:
+                total_months += self._parse_duration_to_months(duration)
+        profile["years_experience"] = round(total_months / 12, 1)
+
         # Extract education
         education_section = soup.select("section.education-section li.education__list-item")
         for item in education_section:
@@ -87,6 +111,25 @@ class LinkedInCrawler:
         """Helper to extract text from selector"""
         selected = element.select_one(selector)
         return selected.get_text(strip=True) if selected else ""
+
+    def _extract_number(self, element, selector):
+        """Helper to extract numbers from text"""
+        text = self._extract_text(element, selector)
+        if text:
+            # Remove non-numeric characters and convert to int
+            return int(''.join(filter(str.isdigit, text))) if any(c.isdigit() for c in text) else 0
+        return 0
+
+    def _parse_duration_to_months(self, duration_str):
+        """Convert LinkedIn duration string to total months"""
+        months = 0
+        if 'yr' in duration_str:
+            years = int(''.join(filter(str.isdigit, duration_str.split('yr')[0])))
+            months += years * 12
+        if 'mo' in duration_str:
+            mos = int(''.join(filter(str.isdigit, duration_str.split('mo')[0].split()[-1])))
+            months += mos
+        return months
 
     def _random_delay(self):
         """Add random delay to avoid rate limiting"""

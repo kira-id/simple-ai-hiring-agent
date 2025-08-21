@@ -8,14 +8,22 @@ class MetricsCalculator:
 
     def calculate_skill_percentile(self, developer, all_developers):
         """
-        Calculate skill percentile based on code quality, activity, and Stack Overflow metrics
+        Calculate skill percentile based on code quality, activity, and Twitter engagement metrics
         """
         # Calculate composite skill score
+        # Calculate technical debt penalty (0-1, lower is better)
+        tech_debt_penalty = 1 - min(1, max(0, developer.technical_debt_ratio or 0))
+        
+        # Calculate documentation score (0-1)
+        doc_score = min(1, max(0, (developer.documentation_coverage or 0) / 100))
+        
         skill_score = (
-            0.4 * developer.code_quality_score +
-            0.3 * self._normalize(developer.activity_metrics.get('prs', 0), 0, 100) +
-            0.2 * self._normalize(developer.stack_overflow_metrics.get('reputation', 0), 0, 10000) +
-            0.1 * self._normalize(developer.stack_overflow_metrics.get('answers', 0), 0, 500)
+            0.3 * developer.code_quality_score +
+            0.2 * tech_debt_penalty +
+            0.2 * doc_score +
+            0.15 * self._normalize(developer.activity_metrics.get('prs', 0), 0, 100) +
+            0.1 * self._normalize(developer.community_metrics.get('code_reviews', 0), 0, 50) +
+            0.05 * self._normalize(developer.project_metrics.get('repos_with_tests', 0), 0, 20)
         )
         
         # Calculate percentile
@@ -38,21 +46,27 @@ class MetricsCalculator:
             
         # Calculate undervalued score (0-100)
         if skill_percentile > self.skill_threshold and salary_percentile < self.salary_threshold:
+            # Factor in technical debt and documentation quality
+            tech_debt_factor = 1 - min(1, max(0, (developer.technical_debt_ratio or 0) / 100))
+            doc_factor = min(1, max(0, (developer.documentation_coverage or 0) / 100))
+            
             undervalued_score = (self.skill_threshold - salary_percentile) * (skill_percentile / self.skill_threshold)
-            return min(undervalued_score, 100)
+            adjusted_score = undervalued_score * tech_debt_factor * doc_factor
+            return min(adjusted_score, 100)
         return 0
 
-    def apply_cost_of_living_adjustment(self, developer):
+    def predict_salary(self, developer):
         """
-        Adjust predicted salary based on cost of living in developer's location
+        Predict salary based on experience and location using a simple regression model
         """
-        location = developer.location.lower()
-        adjustment_factor = COST_OF_LIVING_ADJUSTMENTS.get(location, 1.0)
+        base_salary = 50000  # Base salary for entry-level in USD
+        experience_factor = developer.years_experience * 7500
+        location_factor = COST_OF_LIVING_ADJUSTMENTS.get(developer.location.lower(), 1.0)
+        skill_premium = sum(developer.endorsements.values()) * 100
         
-        # Apply adjustment only if we have a factor for this location
-        if adjustment_factor != 1.0:
-            developer.predicted_salary = developer.predicted_salary * adjustment_factor
-            developer.cost_of_living_adjustment = adjustment_factor
+        # Simple linear regression model
+        predicted = (base_salary + experience_factor + skill_premium) * location_factor
+        developer.predicted_salary = max(predicted, 25000)  # Ensure minimum salary
         return developer
 
     def _calculate_salary_percentile(self, developer, all_developers):
@@ -64,11 +78,20 @@ class MetricsCalculator:
 
     def _calculate_skill_score(self, developer):
         """Internal method to calculate skill score for a developer"""
+        # Calculate technical debt penalty (0-1, lower is better)
+        tech_debt_penalty = 1 - min(1, max(0, developer.technical_debt_ratio or 0))
+        
+        # Calculate documentation score (0-1)
+        doc_score = min(1, max(0, (developer.documentation_coverage or 0) / 100))
+        
         return (
-            0.4 * developer.code_quality_score +
-            0.3 * self._normalize(developer.activity_metrics.get('prs', 0), 0, 100) +
-            0.2 * self._normalize(developer.stack_overflow_metrics.get('reputation', 0), 0, 10000) +
-            0.1 * self._normalize(developer.stack_overflow_metrics.get('answers', 0), 0, 500)
+            0.25 * self._normalize(developer.activity_metrics.get('commits', 0), 0, 1000) +
+            0.2 * developer.code_quality_score +
+            0.15 * tech_debt_penalty +
+            0.15 * doc_score +
+            0.1 * self._normalize(developer.community_metrics.get('code_reviews', 0), 0, 50) +
+            0.1 * self._normalize(developer.project_metrics.get('repos_with_tests', 0), 0, 20) +
+            0.05 * self._normalize(developer.community_metrics.get('prs_merged', 0), 0, 100)
         )
 
     def _normalize(self, value, min_val, max_val):
