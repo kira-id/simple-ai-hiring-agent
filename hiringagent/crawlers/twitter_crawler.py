@@ -3,7 +3,7 @@ import re
 from datetime import datetime, timedelta
 from typing import Dict, List, Optional
 import requests
-from config import (
+from hiringagent.config import (
     TWITTER_BEARER_TOKEN
 )
 
@@ -114,6 +114,9 @@ class TwitterCrawler:
             # Analyze tweets for coding engagement
             engagement_metrics = self._analyze_coding_engagement(tweets, user_data)
             
+            # Enhanced excitement analysis
+            excitement_metrics = self._analyze_twitter_excitement(tweets, user_data)
+            
             return {
                 'username': user_data.get('username', ''),
                 'user_id': user_id,
@@ -126,7 +129,16 @@ class TwitterCrawler:
                 'avg_engagement_rate': engagement_metrics['avg_engagement_rate'],
                 'top_coding_topics': engagement_metrics['top_coding_topics'],
                 'activity_consistency': engagement_metrics['activity_consistency'],
-                'profile_coding_indicators': engagement_metrics['profile_coding_indicators']
+                'profile_coding_indicators': engagement_metrics['profile_coding_indicators'],
+                # Enhanced excitement metrics
+                'excitement_score': excitement_metrics['excitement_score'],
+                'weekend_tweet_ratio': excitement_metrics['weekend_tweet_ratio'],
+                'evening_tweet_ratio': excitement_metrics['evening_tweet_ratio'],
+                'original_content_ratio': excitement_metrics['original_content_ratio'],
+                'content_diversity_score': excitement_metrics['content_diversity_score'],
+                'learning_content_ratio': excitement_metrics['learning_content_ratio'],
+                'tech_hashtag_usage': excitement_metrics['tech_hashtag_usage'],
+                'retweet_vs_original_ratio': excitement_metrics['retweet_vs_original_ratio']
             }
             
         except Exception as e:
@@ -367,8 +379,8 @@ class TwitterCrawler:
 
     def _check_rate_limit(self):
         """Check if we need to wait for rate limit reset"""
-        if (self.rate_limit_remaining is not None and 
-            self.rate_limit_remaining < 5 and 
+        if (self.rate_limit_remaining is not None and
+            self.rate_limit_remaining < 5 and
             self.rate_limit_reset > 0):
             
             wait_time = max(0, self.rate_limit_reset - int(time.time()) + 1)
@@ -376,18 +388,309 @@ class TwitterCrawler:
                 print(f"Rate limit approaching. Waiting {wait_time} seconds...")
                 time.sleep(wait_time)
 
+    def _analyze_twitter_excitement(self, tweets: List[Dict], user_data: Dict) -> Dict:
+        """Analyze Twitter data for excitement indicators"""
+        try:
+            if not tweets:
+                return self._empty_excitement_data()
+            
+            excitement_metrics = {
+                'excitement_score': 0.0,
+                'weekend_tweet_ratio': 0.0,
+                'evening_tweet_ratio': 0.0,
+                'original_content_ratio': 0.0,
+                'content_diversity_score': 0.0,
+                'learning_content_ratio': 0.0,
+                'tech_hashtag_usage': 0.0,
+                'retweet_vs_original_ratio': 0.0
+            }
+            
+            # Analyze tweet patterns
+            total_tweets = len(tweets)
+            weekend_tweets = 0
+            evening_tweets = 0
+            original_tweets = 0
+            retweets = 0
+            tech_hashtag_count = 0
+            learning_content_count = 0
+            
+            # Content diversity tracking
+            content_types = set()
+            topics_mentioned = Counter()
+            
+            from datetime import datetime
+            
+            for tweet in tweets:
+                # Extract tweet information
+                created_at = tweet.get('created_at', '')
+                text = tweet.get('text', '').lower()
+                public_metrics = tweet.get('public_metrics', {})
+                
+                # Parse timestamp
+                if created_at:
+                    try:
+                        dt = datetime.fromisoformat(created_at.replace('Z', '+00:00'))
+                        weekday = dt.weekday()
+                        hour = dt.hour
+                        
+                        # Weekend activity check
+                        if weekday >= 5:  # Saturday or Sunday
+                            weekend_tweets += 1
+                        
+                        # Evening activity check
+                        if hour >= 18:  # 6 PM or later
+                            evening_tweets += 1
+                        
+                    except Exception:
+                        pass
+                
+                # Content type analysis
+                if 'retweeted_status' in tweet:
+                    retweets += 1
+                else:
+                    original_tweets += 1
+                
+                # Tech hashtag analysis
+                tech_hashtags = [tag for tag in self.coding_hashtags if tag.lower() in text]
+                tech_hashtag_count += len(tech_hashtags)
+                
+                # Learning content analysis
+                learning_indicators = [
+                    'tutorial', 'guide', 'how to', 'learn', 'study', 'course',
+                    'documentation', 'docs', 'reference', 'example', 'demo'
+                ]
+                if any(indicator in text for indicator in learning_indicators):
+                    learning_content_count += 1
+                
+                # Topic tracking
+                for category, keywords in self.coding_keywords.items():
+                    for keyword in keywords:
+                        if keyword in text:
+                            topics_mentioned[keyword] += 1
+                            content_types.add(category)
+            
+            # Calculate ratios
+            excitement_metrics['weekend_tweet_ratio'] = weekend_tweets / max(total_tweets, 1)
+            excitement_metrics['evening_tweet_ratio'] = evening_tweets / max(total_tweets, 1)
+            excitement_metrics['original_content_ratio'] = original_tweets / max(total_tweets, 1)
+            excitement_metrics['learning_content_ratio'] = learning_content_count / max(total_tweets, 1)
+            excitement_metrics['tech_hashtag_usage'] = tech_hashtag_count / max(total_tweets, 1)
+            excitement_metrics['retweet_vs_original_ratio'] = retweets / max(original_tweets, 1) if original_tweets > 0 else 0
+            
+            # Content diversity score
+            diversity_score = min(len(content_types) / 8 * 100, 100)  # 8 categories max
+            excitement_metrics['content_diversity_score'] = diversity_score
+            
+            # Calculate overall excitement score
+            excitement_score = (
+                excitement_metrics['weekend_tweet_ratio'] * 25 +  # Weekend activity
+                excitement_metrics['evening_tweet_ratio'] * 20 +  # Evening activity
+                excitement_metrics['original_content_ratio'] * 20 +  # Original content
+                excitement_metrics['content_diversity_score'] * 15 +  # Content diversity
+                excitement_metrics['learning_content_ratio'] * 10 +  # Learning content
+                excitement_metrics['tech_hashtag_usage'] * 10  # Tech hashtag usage
+            )
+            
+            excitement_metrics['excitement_score'] = min(excitement_score, 100)
+            
+            return excitement_metrics
+            
+        except Exception as e:
+            print(f"Error analyzing Twitter excitement: {e}")
+            return self._empty_excitement_data()
+    
+    def _empty_excitement_data(self) -> Dict:
+        """Return empty excitement data structure"""
+        return {
+            'excitement_score': 0.0,
+            'weekend_tweet_ratio': 0.0,
+            'evening_tweet_ratio': 0.0,
+            'original_content_ratio': 0.0,
+            'content_diversity_score': 0.0,
+            'learning_content_ratio': 0.0,
+            'tech_hashtag_usage': 0.0,
+            'retweet_vs_original_ratio': 0.0
+        }
 
-# Example usage and testing
+
 if __name__ == "__main__":
-    # Example usage
+    from collections import Counter
+    
+    # Initialize the crawler
     crawler = TwitterCrawler()
     
-    # Test with a known developer's Twitter handle
-    test_username = "gvanrossum"  # Python creator
-    engagement = crawler.get_user_engagement(test_username)
+    print("=" * 80)
+    print("Twitter Crawler - Comprehensive Testing")
+    print("=" * 80)
     
-    print(f"Engagement analysis for @{test_username}:")
-    print(f"Coding engagement score: {engagement['coding_engagement_score']}")
-    print(f"Coding tweets count: {engagement['coding_tweets_count']}")
-    print(f"Tech discussions: {engagement['tech_discussions']}")
-    print(f"Top coding topics: {engagement['top_coding_topics'][:3]}")
+    # List of test usernames (mix of famous and moderate developers)
+    test_users = [
+        ("gvanrossum", "Python Creator"),
+        ("dan_abramov", "React Core Team"),
+        ("kentcdodds", "JavaScript/Testing Expert"),
+        ("addyosmani", "Google Chrome Team"),
+        ("sindresorhus", "Open Source Maintainer"),
+        ("wesbos", "JavaScript Teacher"),
+        ("sarah_edo", "Vue Core Team")
+    ]
+    
+    print(f"\n🐦 Testing Twitter engagement analysis for {len(test_users)} developers...")
+    print("-" * 80)
+    
+    results = []
+    
+    for i, (username, description) in enumerate(test_users, 1):
+        print(f"\n{i}. Testing @{username} ({description})")
+        print("=" * 50)
+        
+        try:
+            # Get comprehensive engagement data
+            engagement = crawler.get_user_engagement(username)
+            
+            if engagement['coding_engagement_score'] > 0:
+                results.append((username, engagement))
+                
+                # Basic profile info
+                print(f"📊 Profile Information:")
+                print(f"   Username: @{engagement['username']}")
+                print(f"   Followers: {engagement['followers_count']:,}")
+                print(f"   Following: {engagement['following_count']:,}")
+                print(f"   Total Tweets: {engagement['tweet_count']:,}")
+                
+                # Coding engagement metrics
+                print(f"\n💻 Coding Engagement:")
+                print(f"   Engagement Score: {engagement['coding_engagement_score']:.1f}/100")
+                print(f"   Coding Tweets: {engagement['coding_tweets_count']}")
+                print(f"   Tech Discussions: {engagement['tech_discussions']}")
+                print(f"   Avg Engagement Rate: {engagement['avg_engagement_rate']:.1f}")
+                print(f"   Activity Consistency: {engagement['activity_consistency']:.1f}%")
+                
+                # Excitement metrics
+                print(f"\n🚀 Developer Excitement Indicators:")
+                print(f"   Overall Excitement Score: {engagement.get('excitement_score', 0):.1f}/100")
+                print(f"   Weekend Coding Activity: {engagement.get('weekend_tweet_ratio', 0) * 100:.1f}%")
+                print(f"   Evening Coding Activity: {engagement.get('evening_tweet_ratio', 0) * 100:.1f}%")
+                print(f"   Original Content Ratio: {engagement.get('original_content_ratio', 0) * 100:.1f}%")
+                print(f"   Content Diversity Score: {engagement.get('content_diversity_score', 0):.1f}/100")
+                print(f"   Learning Content Ratio: {engagement.get('learning_content_ratio', 0) * 100:.1f}%")
+                print(f"   Tech Hashtag Usage: {engagement.get('tech_hashtag_usage', 0) * 100:.1f}%")
+                
+                # Top coding topics
+                if engagement['top_coding_topics']:
+                    print(f"\n🔧 Top Coding Topics:")
+                    for topic, count in engagement['top_coding_topics'][:5]:
+                        print(f"   • {topic.title()}: {count} mentions")
+                
+                # Profile indicators
+                indicators = engagement.get('profile_coding_indicators', {})
+                if indicators:
+                    print(f"\n👨‍💻 Profile Analysis:")
+                    print(f"   Mentions Programming: {indicators.get('mentions_programming', False)}")
+                    if indicators.get('mentions_languages'):
+                        print(f"   Languages Mentioned: {', '.join(indicators['mentions_languages'])}")
+                    if indicators.get('mentions_role'):
+                        print(f"   Tech Roles: {', '.join(indicators['mentions_role'])}")
+                    print(f"   Tech Company Indicators: {indicators.get('mentions_company_type', False)}")
+                
+            else:
+                print(f"   ⚠️  No coding engagement found for @{username}")
+                
+        except Exception as e:
+            print(f"   ❌ Error analyzing @{username}: {e}")
+        
+        # Add a small delay to respect rate limits
+        if i < len(test_users):
+            print(f"   ⏳ Waiting 2 seconds to respect rate limits...")
+            time.sleep(2)
+    
+    # Summary analysis
+    print("\n" + "=" * 80)
+    print("📈 COMPREHENSIVE ANALYSIS SUMMARY")
+    print("=" * 80)
+    
+    if results:
+        print(f"\n✅ Successfully analyzed {len(results)} out of {len(test_users)} developers")
+        
+        # Top performers by different metrics
+        sorted_by_engagement = sorted(results, key=lambda x: x[1]['coding_engagement_score'], reverse=True)
+        sorted_by_followers = sorted(results, key=lambda x: x[1]['followers_count'], reverse=True)
+        sorted_by_excitement = sorted(results, key=lambda x: x[1].get('excitement_score', 0), reverse=True)
+        
+        print(f"\n🏆 TOP 3 BY CODING ENGAGEMENT SCORE:")
+        for i, (username, data) in enumerate(sorted_by_engagement[:3], 1):
+            score = data['coding_engagement_score']
+            tweets = data['coding_tweets_count']
+            print(f"   {i}. @{username}: {score:.1f}/100 ({tweets} coding tweets)")
+        
+        print(f"\n👥 TOP 3 BY FOLLOWER COUNT:")
+        for i, (username, data) in enumerate(sorted_by_followers[:3], 1):
+            followers = data['followers_count']
+            engagement = data['coding_engagement_score']
+            print(f"   {i}. @{username}: {followers:,} followers (Engagement: {engagement:.1f})")
+        
+        print(f"\n🔥 TOP 3 BY EXCITEMENT SCORE:")
+        for i, (username, data) in enumerate(sorted_by_excitement[:3], 1):
+            excitement = data.get('excitement_score', 0)
+            weekend = data.get('weekend_tweet_ratio', 0) * 100
+            print(f"   {i}. @{username}: {excitement:.1f}/100 (Weekend activity: {weekend:.1f}%)")
+        
+        # Aggregate statistics
+        total_engagement = sum(r[1]['coding_engagement_score'] for r in results)
+        avg_engagement = total_engagement / len(results)
+        total_followers = sum(r[1]['followers_count'] for r in results)
+        total_coding_tweets = sum(r[1]['coding_tweets_count'] for r in results)
+        
+        print(f"\n📊 AGGREGATE STATISTICS:")
+        print(f"   Average Coding Engagement Score: {avg_engagement:.1f}/100")
+        print(f"   Total Followers Analyzed: {total_followers:,}")
+        print(f"   Total Coding Tweets Found: {total_coding_tweets:,}")
+        
+        # Technology landscape analysis
+        all_topics = {}
+        for _, data in results:
+            for topic, count in data['top_coding_topics']:
+                all_topics[topic] = all_topics.get(topic, 0) + count
+        
+        if all_topics:
+            print(f"\n🌐 TECHNOLOGY LANDSCAPE (Most Discussed):")
+            top_global_topics = sorted(all_topics.items(), key=lambda x: x[1], reverse=True)[:8]
+            for topic, total_mentions in top_global_topics:
+                print(f"   • {topic.title()}: {total_mentions} total mentions")
+    
+    else:
+        print("❌ No successful analyses completed")
+    
+    # API usage summary
+    print(f"\n📊 API USAGE SUMMARY:")
+    print(f"   Rate Limit Remaining: {crawler.rate_limit_remaining}")
+    if crawler.rate_limit_reset > 0:
+        reset_time = time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(crawler.rate_limit_reset))
+        print(f"   Rate Limit Resets At: {reset_time}")
+    
+    print("\n" + "=" * 80)
+    print("✅ Twitter Crawler Testing Complete!")
+    print("💡 Usage Tips:")
+    print("   - Use get_user_engagement() for comprehensive developer analysis")
+    print("   - Monitor rate limits when analyzing multiple users")
+    print("   - Higher engagement scores indicate more active tech community participation")
+    print("   - Excitement metrics help identify passionate developers")
+    print("   - Profile indicators validate coding background claims")
+    print("=" * 80)
+    
+    # Example of specific use cases
+    print("\n🎯 EXAMPLE USE CASES:")
+    print("-" * 40)
+    print("# Find highly engaged developers for hiring:")
+    print("engagement = crawler.get_user_engagement('username')")
+    print("if engagement['coding_engagement_score'] > 70:")
+    print("    print('High potential candidate!')")
+    print()
+    print("# Identify weekend/evening coders (passion indicator):")
+    print("if engagement['weekend_tweet_ratio'] > 0.3:")
+    print("    print('Codes on weekends - shows passion!')")
+    print()
+    print("# Find developers with specific tech expertise:")
+    print("for topic, count in engagement['top_coding_topics']:")
+    print("    if topic in ['react', 'python', 'kubernetes'] and count > 5:")
+    print("        print(f'Expert in {topic}')")
+    print("=" * 80)

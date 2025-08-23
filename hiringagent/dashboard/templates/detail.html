@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>Developer Profile: {{ developer.github_handle }}</h2>
+    <table class="table table-bordered">
+        <tbody>
+            <tr>
+                <th>GitHub Handle</th>
+                <td>{{ developer.github_handle }}</td>
+            </tr>
+            <tr>
+                <th>LinkedIn URL</th>
+                <td><a href="{{ developer.linkedin_url }}" target="_blank">{{ developer.linkedin_url }}</a></td>
+            </tr>
+            <tr>
+                <th>Location</th>
+                <td>{{ developer.location }}</td>
+            </tr>
+            <tr>
+                <th>Experience (years)</th>
+                <td>{{ developer.experience }}</td>
+            </tr>
+            <tr>
+                <th>Predicted Salary</th>
+                <td>${{ "{:,.0f}".format(developer.predicted_salary) }}</td>
+            </tr>
+            <tr>
+                <th>Undervalued Score</th>
+                <td>{{ "%.1f"|format(developer.undervalued_score) }}</td>
+            </tr>
+            <tr>
+                <th>Excitement Score</th>
+                <td>{{ "%.1f"|format(developer.excitement_score) if developer.excitement_score is not none else 'N/A' }}</td>
+            </tr>
+            <tr>
+                <th>Primary Interests</th>
+                <td>
+                    {% if developer.primary_interests %}
+                        {% for interest in developer.primary_interests %}
+                            <span class="badge bg-success">{{ interest.interest }} ({{ "%.1f"|format(interest.score) }})</span>
+                        {% endfor %}
+                    {% else %}
+                        N/A
+                    {% endif %}
+                </td>
+            </tr>
+            <tr>
+                <th>Languages</th>
+                <td>
+                    {% if developer.languages %}
+                        {% for lang, pct in developer.languages.items() %}
+                            <span class="badge bg-primary">{{ lang }} ({{ "%.1f"|format(pct) }}%)</span>
+                        {% endfor %}
+                    {% else %}
+                        N/A
+                    {% endif %}
+                </td>
+            </tr>
+            
+            <tr>
+                <th>Non-Technical Domains</th>
+                <td>
+                    {% if developer.non_tech_domains %}
+                        {% for domain, data in developer.non_tech_domains.items() %}
+                            <span class="badge bg-warning">{{ domain }} ({{ "%.1f"|format(data.score) }})</span>
+                        {% endfor %}
+                    {% else %}
+                        N/A
+                    {% endif %}
+                </td>
+            </tr>
+            <tr>
+                <th>Skills</th>
+                <td>
+                    {% if developer.skills %}
+                        {% for skill in developer.skills[:10] %}
+                            <span class="badge bg-info">{{ skill }}</span>
+                        {% endfor %}
+                    {% else %}
+                        N/A
+                    {% endif %}
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <a href="/" class="btn btn-secondary mt-3">Back to List</a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="profile-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1>{{ developer.github_handle }}</h1>
+            <p class="lead">{{ developer.location }}</p>
+        </div>
+        <a href="/" class="btn btn-outline-secondary">Back to List</a>
+    </div>
+    
+    <div class="row mt-4">
+        <div class="col-md-3">
+            <div class="metric-card">
+                <div class="text-muted">Undervalued Score</div>
+                <div class="metric-value">{{ "%.1f"|format(developer.undervalued_score) }}</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="metric-card">
+                <div class="text-muted">Experience</div>
+                <div class="metric-value">{{ developer.years_experience }} years</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="metric-card">
+                <div class="text-muted">Expected Salary</div>
+                <div class="metric-value">${{ "{:,.0f}".format(developer.predicted_salary) }}</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="metric-card">
+                <div class="text-muted">Code Quality</div>
+                <div class="metric-value">{{ developer.code_quality_score }}/10</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="metric-card">
+                <div class="text-muted">Non-Tech Diversity</div>
+                <div class="metric-value">{{ "%.1f"|format(developer.non_tech_diversity) }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-4">
+        <div class="card mb-4">
+            <div class="card-header">Skills & Endorsements</div>
+            <div class="card-body">
+                {% for skill, count in developer.endorsements.items() %}
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="skill-badge badge bg-primary">{{ skill }}</span>
+                    <small class="text-muted">{{ count }} endorsements</small>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        
+        <div class="card mb-4">
+            <div class="card-header">Interest References</div>
+            <div class="card-body">
+                {% if developer.primary_interests %}
+                    {% for interest in developer.primary_interests %}
+                        <h6>{{ interest.interest }}</h6>
+                        <ul>
+                            {% for ref in interest.references[:3] %}
+                                <li class="small">{{ ref|truncate(100) }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% endfor %}
+                {% else %}
+                    <p>No references found</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header">Activity Metrics</div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <p>Commits: {{ developer.activity_metrics.commits }}</p>
+                        <p>PRs Merged: {{ developer.community_metrics.prs_merged }}</p>
+                        <p>Code Reviews: {{ developer.community_metrics.code_reviews }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p>Projects with Tests: {{ developer.project_metrics.repos_with_tests }}</p>
+                        <p>Projects with CI/CD: {{ developer.project_metrics.repos_with_ci }}</p>
+                        <p>README Coverage: {{ developer.project_metrics.repos_with_readme }}%</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

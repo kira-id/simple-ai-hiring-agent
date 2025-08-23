@@ -1,9 +1,9 @@
 from celery import Celery
-from config import CELERY_BROKER_URL, DATABASE_URI
-from .github_crawler import GitHubCrawler
-from .linkedin_crawler import LinkedInCrawler
-from database.models import Developer, init_db
-from analysis.metrics_calculator import MetricsCalculator
+from hiringagent.config import CELERY_BROKER_URL, DATABASE_URI
+from hiringagent.crawlers.github_crawler import GitHubCrawler
+from hiringagent.crawlers.linkedin_crawler import LinkedInCrawler
+from hiringagent.database.models import Developer, init_db
+from hiringagent.analysis.metrics_calculator import MetricsCalculator
 import json
 
 app = Celery('crawler_tasks', broker=CELERY_BROKER_URL)

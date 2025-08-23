@@ -1,6 +1,0 @@
-I have this idea of recruiting coder, based on their profile on GitHub, linked to LinkedIn, online presence. Write a Python script with the following workflow:
-ine
-1. Make database out of some good metrics we can store based on the profiles and work available online. Include (programming language list of capability with percentage, how well the codes are written, amount of codes written, how active, how active in community, how active in reviewing PR, raising issues, country of origin, or prediction of the origin, even more). Make as many metrics as possible. The data will later be used to recruit
-2. There is an admin dashboard which can access the database, search, according to specific needs (programming language, frameworks, etc)
-3. Crawl the internet to list them. The goal, is to find undervalued good programmers. One definition of this, is he can really code, but comes from india, indonesia, etc, or age is still young so he does not need much. give prediction of his value and price. Give more definitions to this.
-4. Start crawl from popular repositories, interesting repositories in the field, decide where to start. this should have multiple starting points

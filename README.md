@@ -61,7 +61,7 @@ cp .env.example .env
 
 4. Initialize database:
 ```bash
-python -m recruitment_system.database.models init
+python -m hiringagent.database.models init
 ```
 
 ### Usage
@@ -75,17 +75,17 @@ redis-server
 
 2. Celery worker:
 ```bash
-celery -A recruitment_system.crawlers.tasks worker --loglevel=info
+celery -A hiringagent.crawlers.tasks worker --loglevel=info
 ```
 
 3. Dashboard:
 ```bash
-python -m recruitment_system.dashboard.app
+python -m hiringagent.dashboard.app
 ```
 
 4. Main crawler:
 ```bash
-python -m recruitment_system.main
+python -m hiringagent.main
 ```
 
 Access dashboard at: http://localhost:5000

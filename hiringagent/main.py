@@ -1,12 +1,11 @@
-from database.models import init_db, Developer
-from crawlers.github_crawler import GitHubCrawler
-from crawlers.twitter_crawler import TwitterCrawler
-from analysis.metrics_calculator import MetricsCalculator
-from config import DATABASE_URI, COST_OF_LIVING_ADJUSTMENTS
-import time
+from hiringagent.database.models import init_db, Developer
+from hiringagent.crawlers.github_crawler import GitHubCrawler
+from hiringagent.crawlers.twitter_crawler import TwitterCrawler
+from hiringagent.analysis.metrics_calculator import MetricsCalculator
+from hiringagent.config import DATABASE_URI, COST_OF_LIVING_ADJUSTMENTS
 from scrapy.crawler import CrawlerProcess
 from scrapy.utils.project import get_project_settings
-from crawlers.linkedin_scrapy.spiders.linkedin_spider import LinkedInSpider
+from hiringagent.crawlers.linkedin_scrapy.spiders.linkedin_spider import LinkedInSpider
 
 def run_linkedin_spider(profile_urls):
     """Run LinkedIn spider programmatically"""
@@ -28,9 +27,29 @@ def main():
     
     print("Starting GitHub crawl...")
     trending_repos = github_crawler.get_trending_repositories()
+    
+    # Search for undervalued repositories with fullstack + payment gateway skills
+    print("Searching for undervalued repositories with payment gateway expertise...")
+    payment_keywords = [
+        "stripe", "paypal", "payment-gateway", "checkout", "billing",
+        "subscription", "commerce", "fintech", "payments", "razorpay",
+        "square", "braintree", "merchant", "transaction", "invoice"
+    ]
+    undervalued_repos = github_crawler.get_undervalued_repositories(
+        keywords=payment_keywords,
+        max_stars=50,  # Repositories with less than 50 stars
+        min_followers=3,  # But at least 3 followers
+        per_page=20
+    )
+    
     profile_urls = []  # To collect LinkedIn profile URLs
     
-    for repo in trending_repos['items'][:10]:  # Limit to 10 repos for initial run
+    # Process both trending repos and undervalued payment gateway repos
+    all_repos = trending_repos['items'][:10]  # Limit to 10 trending repos
+    if undervalued_repos and 'items' in undervalued_repos:
+        all_repos.extend(undervalued_repos['items'][:10])  # Add up to 10 undervalued repos
+    
+    for repo in all_repos:
         print(f"\nProcessing repository: {repo['full_name']}")
         contributors = github_crawler.get_repository_contributors(repo['owner']['login'], repo['name'])
         

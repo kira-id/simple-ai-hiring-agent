@@ -1,5 +1,5 @@
 import scrapy
-from linkedin_scrapy.items import LinkedInProfileItem
+from hiringagent.crawlers.linkedin_scrapy.items import LinkedInProfileItem
 
 class LinkedInSpider(scrapy.Spider):
     name = "linkedin"

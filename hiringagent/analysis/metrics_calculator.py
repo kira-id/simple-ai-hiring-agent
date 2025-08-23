@@ -1,10 +1,14 @@
-from config import SKILL_PERCENTILE_THRESHOLD, SALARY_PERCENTILE_THRESHOLD, MIN_EXPERIENCE, COST_OF_LIVING_ADJUSTMENTS
+from hiringagent.config import SKILL_PERCENTILE_THRESHOLD, SALARY_PERCENTILE_THRESHOLD, MIN_EXPERIENCE, COST_OF_LIVING_ADJUSTMENTS
+from hiringagent.analysis.excitement_metrics import ExcitementMetricsCalculator
+from hiringagent.analysis.interest_metrics import InterestMetricsCalculator
 
 class MetricsCalculator:
     def __init__(self):
         self.skill_threshold = SKILL_PERCENTILE_THRESHOLD
         self.salary_threshold = SALARY_PERCENTILE_THRESHOLD
         self.min_experience = MIN_EXPERIENCE
+        self.excitement_calculator = ExcitementMetricsCalculator()
+        self.interest_calculator = InterestMetricsCalculator()
 
     def calculate_skill_percentile(self, developer, all_developers):
         """
@@ -59,6 +63,52 @@ class MetricsCalculator:
         """
         Predict salary based on experience and location using a simple regression model
         """
+        # Existing implementation ...
+
+    def calculate_excitement_metrics(self, developer):
+        """
+        Compute excitement metrics for a developer using activity data.
+        """
+        try:
+            # Gather activity data from the developer record
+            activity_data = {
+                'github_data': getattr(developer, 'activity_metrics', {}),
+                'twitter_data': getattr(developer, 'twitter_metrics', {}),
+                'linkedin_data': getattr(developer, 'linkedin_data', {})
+            }
+            # Use the ExcitementMetricsCalculator to compute the score
+            excitement_score = self.excitement_calculator.calculate_excitement_score(activity_data)
+            # Store the result back on the developer object (optional)
+            developer.excitement_score = excitement_score
+            return excitement_score
+        except Exception as e:
+            print(f"Error calculating excitement metrics: {e}")
+            return 0.0
+
+    def calculate_interest_metrics(self, developer):
+        """
+        Compute interest metrics for a developer using content analysis.
+        """
+        try:
+            # Gather content data from the developer record
+            content_data = {
+                'github_data': getattr(developer, 'github_data', {}),
+                'twitter_data': getattr(developer, 'twitter_data', {}),
+                'linkedin_data': getattr(developer, 'linkedin_data', {})
+            }
+            # Use the InterestMetricsCalculator to compute the interest scores
+            interest_result = self.interest_calculator.calculate_interest_scores(content_data)
+            # Store the result back on the developer object (optional)
+            developer.interests = interest_result.get('interests', {})
+            developer.tech_domains = interest_result.get('tech_domains', {})
+            developer.learning_patterns = interest_result.get('learning_patterns', {})
+            developer.passion_indicators = interest_result.get('passion_indicators', {})
+            developer.primary_interests = interest_result.get('primary_interests', [])
+            developer.interest_diversity = interest_result.get('interest_diversity', 0.0)
+            return interest_result
+        except Exception as e:
+            print(f"Error calculating interest metrics: {e}")
+            return {}
         base_salary = 50000  # Base salary for entry-level in USD
         experience_factor = developer.years_experience * 7500
         location_factor = COST_OF_LIVING_ADJUSTMENTS.get(developer.location.lower(), 1.0)
