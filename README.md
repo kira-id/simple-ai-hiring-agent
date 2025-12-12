@@ -1,19 +1,17 @@
-# Talent Scout Recruitment Analytics System
+# Talent Scout – Data-Driven Developer Discovery
 
 [![Python](https://img.shields.io/badge/Python-3.9%2B-blue)](https://python.org)
 [![Flask](https://img.shields.io/badge/Flask-2.0%2B-lightgrey)](https://flask.palletsprojects.com)
 [![Celery](https://img.shields.io/badge/Celery-5.0%2B-green)](https://docs.celeryproject.org)
 
-A data-driven recruitment system that identifies undervalued software developers by analyzing their GitHub, LinkedIn, and Stack Overflow activity.
+**Talent Scout** is a recruitment analytics system that identifies undervalued software developers by analyzing their GitHub, LinkedIn, and Twitter activity. It calculates an “undervalued score” and predicts salary based on skills, experience, and location.
 
-![Dashboard Screenshot](docs/screenshots/dashboard.png) <!-- Add actual screenshot path -->
-
-## Features
+## Key Features
 
 - **Multi-Source Data Collection**
   - GitHub profile analysis (repos, PRs, code quality)
   - LinkedIn experience tracking (skills, endorsements)
-  - Stack Overflow reputation monitoring
+  - Twitter engagement & passion indicators
 
 - **Advanced Analytics**
   - Undervalued Score calculation
@@ -30,7 +28,7 @@ A data-driven recruitment system that identifies undervalued software developers
   - PostgreSQL database
   - Redis broker for async processing
 
-## Getting Started
+## Quick Start
 
 ### Prerequisites
 
@@ -39,6 +37,7 @@ A data-driven recruitment system that identifies undervalued software developers
 - Redis
 - GitHub API token
 - LinkedIn API credentials
+- Twitter API credentials
 
 ### Installation
 
@@ -90,21 +89,6 @@ python -m hiringagent.main
 
 Access dashboard at: http://localhost:5000
 
-## Architecture
-
-```mermaid
-graph TD
-    A[User] --> B[Admin Dashboard]
-    B --> C[Database]
-    D[Celery Workers] --> C
-    D --> E[GitHub API]
-    D --> F[LinkedIn API]
-    D --> G[Stack Overflow API]
-    C --> H[Analytics Engine]
-    H --> I[Undervalued Scores]
-    H --> J[Salary Predictions]
-```
-
 ## Configuration
 
 Edit `.env` file:
@@ -112,10 +96,11 @@ Edit `.env` file:
 DATABASE_URI=postgresql://user:pass@localhost:5432/recruitment
 GITHUB_API_KEY=your_github_token
 LINKEDIN_API_KEY=your_linkedin_token
+TWITTER_BEARER_TOKEN=your_twitter_bearer_token
 CELERY_BROKER_URL=redis://localhost:6379/0
 ```
 
-## Contributing
+## Development
 
 1. Fork the project
 2. Create feature branch (`git checkout -b feature/improvement`)
@@ -125,4 +110,4 @@ CELERY_BROKER_URL=redis://localhost:6379/0
 
 ## License
 
-Property License - see [LICENSE](LICENSE) for details
+Apache-2.0 – see [LICENSE](LICENSE) for details
